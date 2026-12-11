@@ -111,7 +111,7 @@ If the page should be restricted, see [App User Permissions](./app_user_permissi
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic |
 | Database | PostgreSQL 16 (primary), SQLite (dev fallback) |
 | Auth | JWT (dev), Microsoft Entra (planned) |
-| Proxy | Traefik (production) |
+| Proxy | None for now (each app publishes `HOST_PORT`; linked from a Homer hub). Traefik optional/future |
 | Containers | Docker & Docker Compose |
 
 ---

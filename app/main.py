@@ -7,13 +7,16 @@ FastAPI application factory.
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from app.core.config import settings
+from app.core.config import check_runtime_safety, settings
 from app.core.database import init_db
 from app.core.exceptions import AppException, app_exception_handler, http_exception_handler
 from app.api.routes import auth as auth_router
 from app.api.routes import permits as permit_router
 from app.api.routes import users as user_router
 from app.api.routes import db_status as db_status_router
+
+# Fail fast on unsafe production auth settings (no-op when DEV_MODE=true).
+check_runtime_safety(settings)
 
 # ---------------------------------------------------------------------------
 # App instance
@@ -50,6 +53,13 @@ app.include_router(db_status_router.router)
 @app.get("/app_metadata.json", include_in_schema=False)
 async def get_metadata():
     return FileResponse("app_metadata.json")
+
+
+@app.get("/health", include_in_schema=False)
+async def health():
+    """Liveness check for Docker / monitoring. No auth, no DB call, no app details."""
+    return {"status": "ok"}
+
 
 
 if __name__ == "__main__":

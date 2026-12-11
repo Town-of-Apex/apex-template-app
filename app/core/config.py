@@ -10,6 +10,10 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Shipped placeholder; refused outside DEV_MODE (see check_runtime_safety).
+DEFAULT_JWT_SECRET = "change-me-in-production-use-openssl-rand-hex-32"
+
+
 class Settings(BaseSettings):
     # App Routing
     BASE_PATH: str = ""
@@ -37,7 +41,7 @@ class Settings(BaseSettings):
 
     # Authentication (dev-mode JWT; replace with Entra in production)
     AUTH_ENABLED: bool = True
-    JWT_SECRET_KEY: str = "change-me-in-production-use-openssl-rand-hex-32"
+    JWT_SECRET_KEY: str = DEFAULT_JWT_SECRET
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 480
     SEED_DEV_ADMIN: bool = True
@@ -71,6 +75,22 @@ class Settings(BaseSettings):
             self.AUTO_MIGRATE_DEV = self.DEV_MODE
 
         return self
+
+
+def check_runtime_safety(s: Settings) -> None:
+    """Refuse to run outside DEV_MODE with unsafe auth settings."""
+    if s.DEV_MODE:
+        return
+    problems = []
+    if not s.JWT_SECRET_KEY.strip() or s.JWT_SECRET_KEY == DEFAULT_JWT_SECRET:
+        problems.append("JWT_SECRET_KEY is empty or the shipped default (generate one: openssl rand -hex 32)")
+    if not s.AUTH_ENABLED:
+        problems.append("AUTH_ENABLED=false is only allowed with DEV_MODE=true")
+    if problems:
+        raise RuntimeError(
+            "Refusing to start with DEV_MODE=false: " + "; ".join(problems)
+            + ". Fix .env, or set DEV_MODE=true for local development."
+        )
 
 
 # Global settings instance

@@ -1,25 +1,37 @@
 # =============================================================================
-# PRODUCTION / STAGING — Docker Compose project: apex-prod
+# PRODUCTION / STAGING — Docker Compose project: ${APP_SLUG}
 # =============================================================================
 #
-# Org-specific deployment (Traefik, external apex-internal network, shared
-# postgres_db). Not intended for everyday local dev — use docker-compose.dev.yml
-# and run_dev.ps1 / run_dev.sh instead.
+# Org-specific deployment (external apex-internal network for the shared
+# postgres_db). Not intended for everyday local dev — use
+# docker-compose.dev.yml and run_dev.ps1 / run_dev.sh instead.
 #
-# Before deploy:
+# Before deploy (see docs/how-to-deploy.md):
+#   - Set APP_SLUG and HOST_PORT in .env (names + host port, unique per host)
+#   - Optional: BIND_ADDR in .env limits which host address publishes the port
+#     (default 0.0.0.0 = all interfaces; use 127.0.0.1 behind a local proxy)
+#   - Replace JWT_SECRET_KEY and every default password from .env.example
 #   - Set POSTGRES_HOST=postgres_db and production credentials in .env
 #   - Ensure external network exists: docker network create apex-internal
 #
 #   docker compose up -d --build
 #
-# Note: frontend image still runs Vite dev server (production static build TBD).
+# Open the app at http://<HOST>:${HOST_PORT}${BASE_PATH}/
+# Then add it to the link hub: python scripts/hub_entry.py --host <HOST>
+#
+# Note: frontend image still runs Vite dev server (production static build TBD),
+# so the browser-facing port is the frontend's. It proxies /api to the backend.
+#
+# Reverse proxy: Traefik labels were dropped (no gateway is deployed). Apps
+# publish their own host port instead. If a proxy is added later, keep BASE_PATH
+# set and add labels/routes then.
 # =============================================================================
 
-name: apex-prod
+name: ${APP_SLUG:?Set APP_SLUG in .env}
 
 services:
   apex-backend:
-    container_name: apex-prod-backend
+    container_name: ${APP_SLUG}-backend
     build: .
     restart: unless-stopped
     env_file:
@@ -31,39 +43,39 @@ services:
       AUTO_MIGRATE_DEV: "false"
       ALLOW_SQLITE_FALLBACK: "false"
     volumes:
-      - apex-prod-data:/app/data
+      - app-data:/app/data
     networks:
-      - apex-internal
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.apex-backend.rule=PathPrefix(`/demo/api`) || Path(`/demo/app_metadata.json`)"
-      - "traefik.http.routers.apex-backend.entrypoints=web"
-      - "traefik.http.services.apex-backend.loadbalancer.server.port=8080"
-      - "traefik.docker.network=apex-internal"
-    ports:
-      - "8080:8080"
+      - default        # private to this app (frontend -> backend)
+      - apex-internal  # shared database network
+    healthcheck:
+      # /health needs no login and no DB. $$ = read from the container's env.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${PORT:-8080}$${BASE_PATH:-}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    # No host port by default: the frontend proxies /api here over the
+    # app's private network. Uncomment to reach the API directly from the host.
+    # ports:
+    #   - "127.0.0.1:${API_HOST_PORT}:8080"
 
   apex-frontend:
-    container_name: apex-prod-frontend
+    container_name: ${APP_SLUG}-frontend
     build: ./frontend
     restart: unless-stopped
     env_file:
       - .env
     networks:
-      - apex-internal
+      - default        # only the app's own network, so "apex-backend" is unambiguous
     environment:
       CHOKIDAR_USEPOLLING: "true"
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.apex-frontend.rule=PathPrefix(`/demo`)"
-      - "traefik.http.routers.apex-frontend.entrypoints=web"
-      - "traefik.http.services.apex-frontend.loadbalancer.server.port=5173"
-      - "traefik.docker.network=apex-internal"
+    depends_on:
+      - apex-backend
     ports:
-      - "5173:5173"
+      - "${BIND_ADDR:-0.0.0.0}:${HOST_PORT:?Set HOST_PORT in .env}:5173"
 
 volumes:
-  apex-prod-data:
+  app-data:
 
 networks:
   apex-internal:

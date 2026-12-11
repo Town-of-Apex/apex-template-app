@@ -133,6 +133,6 @@ If PostgreSQL is unreachable and `ALLOW_SQLITE_FALLBACK=true`, the app stores da
 1. Copy `.env.example` → `.env`
 2. Change `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` to app-specific values
 3. For production, create the matching database/user in the centralized Postgres container
-4. Set `BASE_PATH=/your-app-slug` for Traefik routing
+4. Set `APP_SLUG` and `HOST_PORT` (and optionally `BASE_PATH=/your-app-slug`); see [how-to-deploy.md](./how-to-deploy.md)
 
 Shared identity data (staff profiles from Entra) will live in a **separate central database** managed outside this app. This app's database holds app-specific tables and authorization only.

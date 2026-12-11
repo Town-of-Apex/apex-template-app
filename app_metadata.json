@@ -4,5 +4,12 @@
     "author": "Town of Apex",
     "year": "2026",
     "status": "Active",
-    "description": "Application using the Town of Apex Design System"
+    "description": "Application using the Town of Apex Design System",
+    "hub": {
+        "group": "Town apps",
+        "icon": "fas fa-cube",
+        "tag": "app",
+        "keywords": "template demo",
+        "path": "/"
+    }
 }

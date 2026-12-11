@@ -38,7 +38,7 @@ Compose project name **`apex-dev`** keeps container names separate from producti
 
 ## Production compose (WIP)
 
-Org deployment uses `docker-compose.yml` (project **`apex-prod`**, Traefik, external `apex-internal` network). Not required for everyday local work — see comments in that file and [docs/database-configuration.md](./docs/database-configuration.md).
+Org deployment uses `docker-compose.yml` (project and containers named from **`APP_SLUG`**, host port **`HOST_PORT`**, external `apex-internal` network; no Traefik). See [docs/how-to-deploy.md](./docs/how-to-deploy.md) for adding the app to the link hub. Not required for everyday local work — see comments in that file and [docs/database-configuration.md](./docs/database-configuration.md).
 
 ## Documentation
 

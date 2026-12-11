@@ -36,5 +36,6 @@ Thumbs.db
 *.swo
 
 # Project Specific
+docs/local/
 logs/
 tmp/
